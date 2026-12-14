@@ -1,0 +1,10 @@
+{
+  "name": "api-curso-azure",
+  "version": "1.0.0",
+  "description": "API mínima del curso Azure para equipos de desarrollo",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  }
+}

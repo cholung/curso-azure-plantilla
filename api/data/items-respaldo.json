@@ -1,0 +1,4 @@
+[
+  { "id": "RSP-001", "nombre": "Servicio de respaldo A", "equipo": "Formación", "estado": "activo" },
+  { "id": "RSP-002", "nombre": "Servicio de respaldo B", "equipo": "Formación", "estado": "activo" }
+]

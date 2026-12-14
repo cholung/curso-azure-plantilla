@@ -1,0 +1,12 @@
+{
+  "navigationFallback": {
+    "rewrite": "/index.html",
+    "exclude": ["/api/*", "/config.js", "/app.js"]
+  },
+  "routes": [
+    {
+      "route": "/config.js",
+      "headers": { "Cache-Control": "no-store" }
+    }
+  ]
+}

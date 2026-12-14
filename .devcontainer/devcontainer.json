@@ -1,0 +1,21 @@
+{
+  "name": "Curso Azure para equipos de desarrollo",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:24-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/azure-cli:1": {},
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+    "ghcr.io/devcontainers/features/kubectl-helm-minikube:1": { "minikube": "none", "helm": "none" }
+  },
+  "hostRequirements": { "cpus": 2 },
+  "forwardPorts": [3000, 8080],
+  "portsAttributes": {
+    "3000": { "label": "API" },
+    "8080": { "label": "Front" }
+  },
+  "postCreateCommand": "chmod +x scripts/*.sh && npm install -g @azure/static-web-apps-cli && sudo az aks install-cli --kubelogin-install-location /usr/local/bin/kubelogin --install-location /usr/local/bin/kubectl",
+  "customizations": {
+    "vscode": {
+      "extensions": ["ms-azuretools.vscode-docker", "ms-kubernetes-tools.vscode-kubernetes-tools"]
+    }
+  }
+}
