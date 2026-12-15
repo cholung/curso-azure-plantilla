@@ -77,6 +77,10 @@ if [ -f "$TMP/clase.env" ] && [ -f curso.env ]; then
   fi
 fi
 
+# Asegura que .gitignore ignora los archivos que no deben subirse (se añaden solo si faltan).
+touch .gitignore
+[ -n "$(tail -c1 .gitignore)" ] && echo >> .gitignore
+for l in curso.env .env .curso-sumas; do grep -qxF "$l" .gitignore || echo "$l" >> .gitignore; done
 echo "CURSO ACTUALIZADO. Revisa qué ha cambiado con: git status"
 # Último paso: sustituir este script con mv (archivo nuevo), seguro aunque se esté ejecutando.
 if [ -f "$TMP/scripts/actualizar-curso.sh" ]; then
