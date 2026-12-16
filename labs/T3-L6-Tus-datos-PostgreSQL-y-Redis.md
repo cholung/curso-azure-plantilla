@@ -432,7 +432,16 @@ Los milisegundos incluyen pedir el token y arrancar el contenedor, así que no r
 > Sin solución escrita. Anota lo que encuentres en `notas-l6.md`.
 
 1. **Índice y plan.** Ejecuta `EXPLAIN SELECT * FROM items WHERE equipo = 'Backend';`. Crea un índice sobre `equipo` y repite. ¿Cambia el plan con 5 filas? ¿Por qué?
-2. **Interfaz gráfica para PostgreSQL.** Instala en el Codespace la extensión **PostgreSQL** de Microsoft ⚠. Conéctate a `$PG_HOST`, base `db_alumnoNN`, con autenticación de **Entra ID** ⚠ y tu usuario. Explora la tabla y ejecuta tu consulta del paso 8.
+2. **Interfaz gráfica para PostgreSQL.** Probado el 16 dic con alumno99.
+   1. Instala en el Codespace la extensión **PostgreSQL** de **Microsoft** (identificador `ms-ossdata.vscode-pgsql`) ⚠. Si no ves el icono del elefante, recarga con **Ctrl+Shift+P** › `Reload Window`.
+   2. **Ctrl+Shift+P** › `PGSQL: Add New Connection`.
+   3. Rellena: **Server name** `$PG_HOST` (míralo con `echo $PG_HOST`); **Authentication type** **Password**; **User name** tu correo del curso (`az ad signed-in-user show --query userPrincipalName -o tsv`); **Database name** `db_alumnoNN`. Desmarca **Save password**.
+   4. **Password:** el token de Entra ID. Sácalo con `az account get-access-token --resource-type oss-rdbms --query accessToken -o tsv` y cópialo entero: haz **triple clic** sobre la línea del token en la terminal para seleccionarla ⚠. Caduca en unos 60 min.
+   5. Pulsa **Test Connection** y después **Connect**. Explora `items` y ejecuta tu consulta del paso 8.
+
+   No uses **Entra Auth** → **Add Entra Id**: el inicio de sesión vuelve a un puerto del Codespace y da un 404.
+
+   **Performance Dashboard** (en la pestaña de la conexión) mostrará avisos de **Dashboard Readiness**: *Azure Monitor data unavailable*, `track_io_timing`, `pg_read_all_stats`. Son ajustes del administrador del servidor: no los apliques. Las métricas del servidor ya las viste en el Portal (paso 8).
 3. **SCAN frente a KEYS.** ¿Por qué el cierre usa `--scan --pattern` y no `KEYS *`? Piensa en una instancia compartida con millones de claves.
 4. **Vuestro stack.** En una API Spring con `@Cacheable("items")`, ¿dónde se define la caducidad, y qué anotación invalida la caché al actualizar un item? ⚠
 
