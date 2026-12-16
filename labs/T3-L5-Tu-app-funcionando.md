@@ -263,6 +263,9 @@ echo $SWA_URL
 1. Abre `$SWA_URL` en el navegador habitual y recarga con **Ctrl+Shift+R**.
 2. Pulsa **Consultar la API**.
 
+
+![Tu web en SWA: API configurada, versión v1, nombre del pod y la tabla con 5 servicios](img/L5-p11-web-tabla.png)
+
 **Resultado esperado:**
 - `API configurada: https://<FQDN>/alumnoNN`.
 - **Versión** `v1`.
@@ -296,8 +299,17 @@ curl -sI https://$FQDN/$ALUMNO/api/info | grep -i access-control-allow-origin
 2. En el buscador de arriba escribe `aks-curso` y pulsa el resultado de **Resources**.
 3. En el menú de la izquierda: **Kubernetes resources** › **Workloads** ⚠.
 4. Verás un error rojo `Forbidden (403)` al cargar los namespaces. Es normal: solo tienes acceso a tu namespace. Pulsa **Enter namespace** ⚠ y escribe tu **alumnoNN**.
+
+![Workloads con el error Forbidden (403) y el botón Enter namespace](img/L5-p12-workloads-403.png)
+
+![Workloads con el namespace alumno99: Deployment api en 1/1](img/L5-p12-workloads-enter-namespace.png)
+
 5. Pestaña **Deployments**: tu `api` con `1/1`. Pulsa en él y mira **Events** ⚠.
 6. En el menú de la izquierda: **Kubernetes resources** › **Services, gateways and ingresses** ⚠, y **Enter namespace** con tu **alumnoNN**: tu Service `api` y, en la pestaña **Ingresses**, tu Ingress.
+
+![Pestaña Services: Service api de tipo ClusterIP, puerto 80/TCP](img/L5-p12-services.png)
+
+![Pestaña Ingresses: Ingress api con clase nginx-curso y el host del curso](img/L5-p12-ingresses.png)
 
 **Resultado esperado:** los mismos objetos que en el paso 8.
 
@@ -307,6 +319,8 @@ curl -sI https://$FQDN/$ALUMNO/api/info | grep -i access-control-allow-origin
 1. En el buscador de arriba escribe `swa-alumnoNN` (tu número) y pulsa el resultado.
 2. **Overview**: la **URL** es la de `echo $SWA_URL`.
 3. En el menú de la izquierda: **Settings** › **Environments** ⚠: **Production** con la fecha del despliegue de hoy.
+
+![Environments de la Static Web App: Production en estado Ready con la fecha de hoy](img/L5-p13-swa-environments.png)
 
 **Resultado esperado:** la fecha y hora del último despliegue son las del paso 10.
 

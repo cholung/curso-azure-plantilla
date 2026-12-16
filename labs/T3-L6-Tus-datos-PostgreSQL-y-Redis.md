@@ -195,6 +195,8 @@ Ese token caduca solo. Si dentro de un rato ves un error de autenticación, vuel
 
 **Portal (Metrics):** en el servidor, menú de la izquierda **Monitoring** › **Metrics** ⚠ › métrica **Active Connections** ⚠. Hay un suelo de unas 7 conexiones internas del servicio aunque nadie consulte; las del grupo se suman encima. Pueden tardar 1-3 min en aparecer ⚠.
 
+![Metrics del servidor PostgreSQL: Active Connections con un suelo de unas 7](img/L6-p8-pg-metrics-active-connections.png)
+
 > ◆ **Control del formador (min 30):** cada persona enseña su consulta y su resultado.
 
 > **Lo que acabas de hacer.**
@@ -227,6 +229,8 @@ az redisenterprise show -g $DATOS_RG --cluster-name $REDIS_NAME --query "{host:h
 **Portal:**
 1. En el buscador de arriba, escribe el valor de `echo $REDIS_NAME` y pulsa el resultado.
 2. **Overview**: host y puerto `10000` ⚠.
+
+![Overview de Azure Managed Redis: endpoint con puerto 10000, Balanced B0, Non-TLS access Disabled](img/L6-p9-redis-overview.png)
 3. Menú de la izquierda: **Settings** › **Authentication** ⚠. Verás **Redis Users**: un usuario de Entra ID por persona, cada uno con su política de acceso. Aquí no hay contraseña que repartir.
 
 ### 10. Escribe y lee con tu prefijo
@@ -350,6 +354,8 @@ Los milisegundos incluyen pedir el token y arrancar el contenedor, así que no r
 **Acción:**
 1. En la instancia de Redis, menú de la izquierda: **Monitoring** › **Metrics** ⚠.
 2. Elige la métrica **Operations Per Second** ⚠ con la agregación **Max**, e intervalo **Last 30 minutes**.
+
+![Metrics de Redis: Operations Per Second con agregación Max; suelo bajo y picos](img/L6-p15-redis-metrics-ops.png)
 3. Repite `./scripts/cache-aside.sh 60` dos o tres veces y pulsa **Refresh**.
 
 **Resultado esperado:** un suelo bajo (unas pocas operaciones por segundo, de la propia instancia) y picos cuando tú y el resto del grupo lanzáis operaciones. Puede tardar 1-3 min en reflejarse ⚠.
