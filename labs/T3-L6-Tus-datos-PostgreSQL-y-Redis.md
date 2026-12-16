@@ -102,10 +102,25 @@ az postgres flexible-server stop -g $DATOS_RG -n $PG_SERVER
 
 **Cuenta y ventana:** tu usuario del curso, en la **ventana privada**.
 **Acción:**
-1. En el buscador de arriba del Portal, escribe el valor de `echo $PG_SERVER` y pulsa el resultado de **Resources**.
+1. En el buscador de arriba del Portal, escribe el valor de `echo $PG_SERVER` y pulsa el resultado de **Resources**. Si entras por el servicio **Azure Database for PostgreSQL flexible servers**, verás la lista con un solo servidor: pulsa en él.
+
+   ![Lista de servidores PostgreSQL: pg-curso-northeurope-1, Ready, versión 16, North Europe](img/L6-p3-pg-lista.png)
 2. **Overview**: comprueba estado, versión, región y **Compute + storage**.
+   Fíjate en **Configuration** (`Burstable, B1ms`) y en el aviso naranja: este tamaño es para pruebas, no para producción. Los botones **Stop**, **Restart** y **Delete** se ven, pero con Reader fallarán.
+
+   ![Overview del servidor PostgreSQL: Ready, North Europe, versión 16, Burstable B1ms y endpoint](img/L6-p3-pg-overview.png)
 3. Menú de la izquierda: **Settings** › **Databases** ⚠. Localiza tu `db_alumnoNN`.
+   Fíjate: un servidor, muchas bases de datos. Las de sistema (`azure_maintenance`, `azure_sys`) las gestiona Azure.
+
+   ![Databases: azure_maintenance y azure_sys de sistema, y una db_alumnoNN por persona](img/L6-p3-pg-databases.png)
 4. Menú de la izquierda: **Settings** › **Networking** ⚠. Mira la regla de firewall.
+   Fíjate en **Encrypted connections** (TLS obligatorio) y en la regla `AllowAll` de `0.0.0.0` a `255.255.255.255`.
+
+   ![Networking: acceso público activado y regla de firewall AllowAll de 0.0.0.0 a 255.255.255.255](img/L6-p3-pg-networking.png)
+5. Menú de la izquierda: **Security** › **Authentication** ⚠.
+   Fíjate en **Microsoft Entra authentication only**: no hay contraseñas de PostgreSQL. Abajo, el administrador de Entra ID es el formador; él creó tu usuario dentro de la base.
+
+   ![Authentication: método Microsoft Entra authentication only y un administrador de Entra ID](img/L6-p3-pg-authentication.png)
 
 **Resultado esperado:** lo mismo que en la CLI. En **Networking**, una regla que admite cualquier IP. La pone el formador porque la IP de los Codespaces cambia; en vuestro equipo el acceso sería por red privada. Si intentas cambiar algo, **Save** te dará error de permisos.
 
@@ -232,6 +247,13 @@ az redisenterprise show -g $DATOS_RG --cluster-name $REDIS_NAME --query "{host:h
 
 ![Overview de Azure Managed Redis: endpoint con puerto 10000, Balanced B0, Non-TLS access Disabled](img/L6-p9-redis-overview.png)
 3. Menú de la izquierda: **Settings** › **Authentication** ⚠. Verás **Redis Users**: un usuario de Entra ID por persona, cada uno con su política de acceso. Aquí no hay contraseña que repartir.
+   Fíjate en la columna **Access policy**: `+@all ~*` significa todos los comandos sobre todas las claves. Por eso el prefijo `alumnoNN:` es una convención y no una barrera. (En la captura solo se deja visible la fila de alumno99.)
+
+   ![Authentication de Redis: Redis Users con el usuario Alumno 99 y la política +@all ~*](img/L6-p9-redis-authentication.png)
+4. Menú de la izquierda: **Access control (IAM)** › **View my access**.
+   Fíjate: tu rol en Azure es **Reader**. Puedes ver el recurso, no cambiarlo. Lo que te deja escribir claves es tu usuario de Redis del punto anterior, no un rol de Azure.
+
+   ![View my access: una asignación, rol Reader sobre este recurso](img/L6-p9-redis-iam-reader.png)
 
 ### 10. Escribe y lee con tu prefijo
 
