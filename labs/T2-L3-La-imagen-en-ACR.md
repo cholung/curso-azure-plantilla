@@ -64,6 +64,10 @@ _Tu imagen deja el Codespace: la subes al registro del curso y compruebas que de
    git add -A
    # guárdalos en tu historial; si dice "nothing to commit", ya estaba todo guardado
    git commit -m "Mi trabajo de la tarde 1"
+   # descarga la última versión del script desde el repositorio del curso
+   curl -fsSL https://raw.githubusercontent.com/cholung/curso-azure-plantilla/main/scripts/actualizar-curso.sh -o scripts/actualizar-curso.sh
+   # dale permiso de ejecución
+   chmod +x scripts/actualizar-curso.sh
    # descarga las guías actualizadas del curso
    ./scripts/actualizar-curso.sh
    # carga tus variables (repítelo en cada terminal nueva)

@@ -51,8 +51,8 @@ _La misma API que usarás toda la semana, primero ejecutada tal cual y después 
 **Acción:** en la terminal que ya tienes abierta abajo (la llamamos **terminal 1**):
 
 ```bash
-# sitúate en la raíz de tu repositorio
-cd /workspaces/curso-azure
+# sitúate en la raíz de tu repositorio (sirve con cualquier nombre de repositorio)
+cd "$(git rev-parse --show-toplevel)"
 # arranca la API con Node, sin contenedor (se queda ocupando esta terminal)
 node api/server.js
 ```
@@ -64,7 +64,7 @@ Si aparece un aviso **Open in Browser** para el puerto 3000 y lo pulsas, verás 
 ### 2. Llama a la API
 
 **Objetivo:** conocer las rutas de la API y lo que devuelven.
-**Acción:** la terminal 1 queda ocupada por la API. Abre una segunda terminal con el botón **+** a la derecha del panel de terminal (la llamamos **terminal 2**) y ejecuta en ella:
+**Acción:** la terminal 1 queda ocupada por la API. Abre una segunda terminal con el botón **+** a la derecha del panel de terminal (la llamamos **terminal 2**) y ejecuta en ella. **En cada terminal nueva, empieza con `cd "$(git rev-parse --show-toplevel)"` y `source curso.env`** (las variables no pasan de una terminal a otra):
 
 ```bash
 # pregunta a la API si está viva
@@ -152,7 +152,7 @@ Dockerfile
 ### 7. Construye la imagen
 
 **Objetivo:** construir la imagen api:v1.
-**Acción:** en la **terminal 1** (la carpeta debe ser `/workspaces/curso-azure`):
+**Acción:** en la **terminal 1** (la carpeta debe ser la raíz de tu repositorio):
 
 ```bash
 # construye la imagen api:v1 con el Dockerfile de la carpeta api/
@@ -164,7 +164,7 @@ docker build -t api:v1 api/
 ### 8. Comprueba la imagen
 
 **Objetivo:** comprobar que la imagen existe y cuánto ocupa.
-**Acción:** en la **terminal 1** (la carpeta debe ser `/workspaces/curso-azure`):
+**Acción:** en la **terminal 1** (la carpeta debe ser la raíz de tu repositorio):
 
 ```bash
 # lista las imágenes llamadas api que tienes en el Codespace
@@ -178,15 +178,21 @@ docker images api
 **Objetivo:** ver en el Portal el registro de contenedores (ACR) al que subirás esta imagen mañana.
 **Cuenta y ventana:** Azure, tu usuario `alumnoNN@...`, en la ventana privada del navegador del laboratorio 1.
 **Acción:**
-1. Abre [portal.azure.com](https://portal.azure.com). Si te pide sesión, entra con tu usuario del curso y el Authenticator.
-2. En el buscador de arriba escribe el nombre del registro (`echo $ACR` en la terminal te lo da) y pulsa el resultado de **Resources**.
-3. En el menú de la izquierda, despliega **Services** y pulsa **Repositories**.
+1. En la **terminal 1** (si no recuerdas dónde estás, `cd "$(git rev-parse --show-toplevel)"` y `source curso.env`), genera el enlace directo a tu registro:
 
-**Resultado esperado:** la lista de repositorios del registro del curso, por ejemplo `curso/api` (del formador). Tu `alumnoNN/api` todavía no está: aparecerá mañana, cuando la subas.
+   ```bash
+   # carga tus variables si esta terminal es nueva
+   source curso.env
+   # imprime el enlace del Portal al registro del curso
+   echo "https://portal.azure.com/#@/resource$(az acr show -n $ACR --query id -o tsv)/overview"
+   ```
 
-![Repositories del registro del curso](img/L2-p08b-acr-repositories.png)
+2. Copia el enlace y ábrelo en la **ventana privada**. Si te pide sesión, entra con tu usuario del curso y el Authenticator.
+3. Observa la página **Overview** del registro.
 
-**Concepto:** el registro es **compartido** por todo el curso, como en un equipo real: cada proyecto en su carpeta (repositorio). Verás también las carpetas de tus compañeros.
+**Resultado esperado:** la página **Overview** del registro (`$ACR`), con el **Login server** (`<ACR>.azurecr.io`), el **Pricing plan** `Basic` y el grupo de recursos. Esa dirección **Login server** es la que usarás mañana para subir tu imagen. El menú **Repositories** puede mostrar carpetas distintas según quién haya subido ya algo: mañana verás aquí tu `alumnoNN/api`.
+
+**Concepto:** el registro es **compartido** por todo el curso, como en un equipo real: cada proyecto en su carpeta (repositorio).
 
 > ◆ **Control del formador (min 30):** todo el grupo tiene `api:v1`.
 
@@ -201,7 +207,7 @@ docker images api
 ### 9. Ejecuta el contenedor con tu configuración
 
 **Objetivo:** arrancar un contenedor con tu propia configuración.
-**Acción:** en la **terminal 1** (la carpeta debe ser `/workspaces/curso-azure`):
+**Acción:** en la **terminal 1** (la carpeta debe ser la raíz de tu repositorio):
 
 ```bash
 # arranca un contenedor de api:v1 en segundo plano, en el puerto 3000 y con tu mensaje
@@ -215,7 +221,7 @@ docker ps
 ### 10. Llama a la API del contenedor
 
 **Objetivo:** comprobar que el contenedor responde con tu configuración.
-**Acción:** en la **terminal 1** (la carpeta debe ser `/workspaces/curso-azure`):
+**Acción:** en la **terminal 1** (la carpeta debe ser la raíz de tu repositorio):
 
 ```bash
 # pide versión y mensaje a la API
@@ -227,7 +233,7 @@ curl -s localhost:3000/api/info; echo
 ### 11. Lee los logs
 
 **Objetivo:** leer lo que la API escribe dentro del contenedor.
-**Acción:** en la **terminal 1** (la carpeta debe ser `/workspaces/curso-azure`):
+**Acción:** en la **terminal 1** (la carpeta debe ser la raíz de tu repositorio):
 
 ```bash
 # muestra lo que ha escrito la API (sus logs)
@@ -239,7 +245,7 @@ docker logs api
 ### 12. Comprueba el usuario del proceso
 
 **Objetivo:** confirmar que el proceso no se ejecuta como root.
-**Acción:** en la **terminal 1** (la carpeta debe ser `/workspaces/curso-azure`):
+**Acción:** en la **terminal 1** (la carpeta debe ser la raíz de tu repositorio):
 
 ```bash
 # pregunta con qué usuario corre el proceso dentro del contenedor
@@ -257,7 +263,7 @@ docker exec api whoami
 ### 13. Elimina el contenedor
 
 **Objetivo:** comprobar que borrar el contenedor no borra la imagen.
-**Acción:** en la **terminal 1** (la carpeta debe ser `/workspaces/curso-azure`):
+**Acción:** en la **terminal 1** (la carpeta debe ser la raíz de tu repositorio):
 
 ```bash
 # para el contenedor
@@ -284,7 +290,7 @@ docker images api
 ### 15. Construye la versión 2
 
 **Objetivo:** construir la imagen api:v2.
-**Acción:** en la **terminal 1** (la carpeta debe ser `/workspaces/curso-azure`):
+**Acción:** en la **terminal 1** (la carpeta debe ser la raíz de tu repositorio):
 
 ```bash
 # construye la versión 2 pasando APP_VERSION=v2
@@ -298,7 +304,7 @@ docker images api
 ### 16. Ejecuta la versión 2
 
 **Objetivo:** ejecutar la versión 2 y comprobar el cambio.
-**Acción:** en la **terminal 1** (la carpeta debe ser `/workspaces/curso-azure`):
+**Acción:** en la **terminal 1** (la carpeta debe ser la raíz de tu repositorio):
 
 ```bash
 # arranca la versión 2 con el mismo nombre y puerto
