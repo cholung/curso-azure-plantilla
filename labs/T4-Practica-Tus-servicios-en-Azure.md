@@ -36,7 +36,7 @@ Reglas:
 
 - Tu usuario `alumnoNN` y el Authenticator en el móvil.
 - Portal abierto en [portal.azure.com](https://portal.azure.com) con tu usuario.
-- Para el ejercicio 4: tu Codespace abierto con `curso.env` cargado (`source curso.env`) y sesión de Azure iniciada (`az login --use-device-code`). Si ayer no hiciste el L6 (o no existe tu tabla `items`), ejecuta antes `./scripts/actualizar-curso.sh` **dos veces seguidas** (la primera actualiza el propio script) y después `./scripts/preparar-ej4.sh`: lo deja todo listo en unos segundos.
+- Para el ejercicio 4: tu Codespace abierto, con sesión de Azure iniciada (`az login --use-device-code`) y los archivos del curso al día: ejecuta `./scripts/actualizar-curso.sh` **dos veces seguidas** (la primera actualiza el propio script). No hace falta haber terminado el L6: el paso 4.0 lo prepara todo.
 
 ## Material de partida
 
@@ -254,71 +254,143 @@ Tienes un permiso heredado del grupo (Reader) y otro puesto directamente sobre e
 
 ## Ejercicio 4 · Datos: diagnostica una caché desactualizada (10 min)
 
-Ayer, en el L6, viste que la caché devolvía un dato viejo. Hoy lo **diagnosticas** con las 5 preguntas de la slide, en este orden. Se hace en la **terminal de tu Codespace**.
+**Por qué lo hacemos.** Ayer montaste una caché (cache-aside): la API busca primero en Redis y, si no está, lee PostgreSQL y guarda una copia. Hoy provocas el problema que contó vuestro CTO: **el dato cambia en la base, pero el cliente sigue viendo el viejo**. Lo importante no es el comando, es saber **en qué pieza está cada versión del dato y cuánto tiempo va a durar la mentira**.
 
-```bash
-# Ir a la raíz del repositorio y cargar tus variables
-cd "$(git rev-parse --show-toplevel)" && source curso.env
-# Borrar la clave de caché de ayer, para empezar limpio
-./scripts/redis.sh DEL "$ALUMNO:items"
-# Dejar SRV-003 como estaba al principio
-./scripts/psql.sh -c "UPDATE items SET estado = 'en revisión' WHERE id = 'SRV-003';"
+**En tu stack.** En Spring, `@Cacheable` hace lo que hace aquí `cache-aside.sh` (leer de Redis o, si no está, de PostgreSQL y guardar la copia) y `@CacheEvict` hace lo del paso 4.5 (borrar la copia cuando el dato cambia). Si una escritura se olvida del `@CacheEvict`, o la hace otro servicio que no sabe que hay caché, pasa exactamente esto. Las consultas que enviáis a Elastic son el sitio donde verías el «después» de este diagnóstico.
+
+**La historia en 4 momentos** (es lo que vas a provocar):
+
+```
+1. Leer      Cliente → Redis: ¿tienes items?  NO (MISS) → PostgreSQL → guarda copia en Redis 300 s
+2. Cambiar   Alguien cambia SRV-003 en PostgreSQL. Redis no se entera.
+3. Leer      Cliente → Redis: ¿tienes items?  SÍ (HIT)  → devuelve la copia VIEJA
+4. Arreglar  Borrar la copia en Redis (@CacheEvict) → la próxima lectura vuelve a PostgreSQL
 ```
 
-#### Paso 4.1
+Todo se hace en la **terminal de tu Codespace**. Cada comando va en su caja: cópialo entero, con el comentario (la línea con `#` no se ejecuta).
 
-**Haz:** Lee la lista con caché de 300 segundos: `./scripts/cache-aside.sh 300`
+#### Paso 4.0 · Preparar
 
-**Verás:** `MISS → PostgreSQL` y `caduca en 300 s` (o un número cercano).
-
-#### Paso 4.2
-
-**Haz:** Cambia el dato en la base: `./scripts/psql.sh -c "UPDATE items SET estado = 'activo' WHERE id = 'SRV-003';"`
-
-**Verás:** `UPDATE 1`.
-
-#### Paso 4.3
-
-**Haz:** Vuelve a leer: `./scripts/cache-aside.sh 300`
-
-**Verás:** `HIT → Redis`. El cliente vería el valor viejo.
-
-#### Paso 4.4
-
-**Haz:** **Pregunta 1: ¿qué dice PostgreSQL?** `./scripts/psql.sh -At -c "SELECT estado FROM items WHERE id = 'SRV-003';"`
-
-**Verás:** `activo`.
-
-#### Paso 4.5
-
-**Haz:** **Pregunta 2: ¿qué dice Redis?** `./scripts/redis.sh --raw GET "$ALUMNO:items" | grep -o '"SRV-003"[^}]*'`
-
-**Verás:** Un fragmento de SRV-003 que todavía dice `en revisión`. Base y caché no coinciden: **ese es el diagnóstico**.
-
-#### Paso 4.6
-
-**Haz:** **Pregunta 3: ¿cuánto le queda?** `./scripts/redis.sh TTL "$ALUMNO:items"`
-
-**Verás:** Un número de segundos: el tiempo que el dato seguirá siendo falso.
-
-#### Paso 4.7
-
-**Haz:** Arréglalo como lo haría el código al escribir (`@CacheEvict`): `./scripts/redis.sh DEL "$ALUMNO:items"`
-
-**Verás:** `1`.
-
-#### Paso 4.8
-
-**Haz:** Vuelve a leer: `./scripts/cache-aside.sh 300`
-
-**Verás:** `MISS → PostgreSQL` y `SRV-003` en `activo`.
-
-Al terminar, deja el dato como estaba:
+**Haz:**
 
 ```bash
-# Volver a dejar SRV-003 en su valor original y borrar la caché
-./scripts/psql.sh -c "UPDATE items SET estado = 'en revisión' WHERE id = 'SRV-003';"
+# Ir a la raíz del repositorio y cargar tus variables (ALUMNO=alumnoNN)
+cd "$(git rev-parse --show-toplevel)" && source curso.env
+```
+
+```bash
+# Dejar tus datos como al principio: crea la tabla si falta, pone SRV-003 en «en revisión» y borra la caché
+./scripts/preparar-ej4.sh
+```
+
+**Verás:** `LISTO: ya puedes empezar el ejercicio 4.`
+
+#### Paso 4.1 · Momento 1: primera lectura
+
+**Haz:**
+
+```bash
+# Leer la lista como lo haría la API, con una caché de 300 segundos
+./scripts/cache-aside.sh 300
+```
+
+**Verás:** `MISS → PostgreSQL … caduca en 299 s` y la lista, con `SRV-003` en `"en revisión"`. **Qué ha pasado:** Redis no tenía copia, se ha leído PostgreSQL y se ha guardado una copia que vivirá 300 s.
+
+#### Paso 4.2 · Momento 2: el dato cambia en la base
+
+**Haz:**
+
+```bash
+# Cambiar SRV-003 en PostgreSQL, como haría otra parte de la aplicación
+./scripts/psql.sh -c "UPDATE items SET estado = 'activo' WHERE id = 'SRV-003';"
+```
+
+**Verás:** `UPDATE 1`. **Qué ha pasado:** la verdad ha cambiado, pero nadie ha avisado a Redis.
+
+#### Paso 4.3 · Momento 3: el cliente vuelve a leer
+
+**Haz:**
+
+```bash
+# Leer otra vez, igual que en el paso 4.1
+./scripts/cache-aside.sh 300
+```
+
+**Verás:** `HIT → Redis` y `SRV-003` **todavía** en `"en revisión"`. **Qué ha pasado:** Redis tenía copia y la ha servido sin mirar PostgreSQL. Este es el bug que ve el cliente.
+
+#### Paso 4.4 · Diagnosticar: ¿quién dice qué?
+
+**Haz:**
+
+```bash
+# Comparar en una sola pantalla lo que dice PostgreSQL, lo que dice Redis y lo que ve el cliente (solo lee)
+./scripts/comparar-cache.sh SRV-003
+```
+
+**Verás:** una tabla así:
+
+```
+  ¿Qué dice cada pieza sobre SRV-003?
+  ------------------------------------------------------------
+  PostgreSQL (la verdad):            activo
+  Redis, clave alumnoNN:items (la copia): en revisión   · caduca en 263 s
+  Lo que ve el cliente ahora:        en revisión   (lo sirve Redis: HIT)
+  ------------------------------------------------------------
+  VEREDICTO: NO COINCIDEN. El cliente verá «en revisión» durante 263 s más,
+             o hasta que alguien borre la clave alumnoNN:items (eso es invalidar la caché).
+```
+
+**Qué ha pasado:** acabas de responder las tres primeras preguntas del diagnóstico de la slide: qué dice la base, qué dice la caché y cuánto le queda.
+
+#### Paso 4.5 · Momento 4: arreglarlo
+
+En Spring esto lo hace `@CacheEvict` al escribir. Aquí lo haces a mano.
+
+**Haz:**
+
+```bash
+# Borrar la copia de Redis (invalidar la caché)
 ./scripts/redis.sh DEL "$ALUMNO:items"
+```
+
+**Verás:** `1` (se ha borrado una clave).
+
+#### Paso 4.6 · Comprobar el arreglo
+
+**Haz:**
+
+```bash
+# Volver a comparar: ya no debe haber copia
+./scripts/comparar-cache.sh SRV-003
+```
+
+```bash
+# Leer como la API: ahora debe ir a PostgreSQL y traer el dato bueno
+./scripts/cache-aside.sh 300
+```
+
+**Verás:** primero `VEREDICTO: sin copia en caché`; después `MISS → PostgreSQL` con `SRV-003` en `"activo"`.
+
+#### Paso 4.7 · Verlo en el Portal
+
+**Haz:** en el Portal abre `redis-curso-7413` (grupo `rg-curso-datos`) › **Monitoring** › **Metrics**, métrica **Operations Per Second**, últimos 30 minutos.
+
+**Verás:** picos en los minutos en que lanzaste los comandos: cada lectura, escritura y borrado es una operación en Redis. (Cache Hits y Cache Misses pueden salir a 0: usa Operations Per Second.)
+
+![Redis › Metrics › Operations Per Second con picos durante el ejercicio](img/L6-p15-redis-metrics-ops.png)
+
+#### Al terminar
+
+```bash
+# Dejar SRV-003 como estaba y borrar la caché, para que el ejercicio se pueda repetir
+./scripts/preparar-ej4.sh
+```
+
+**Reto opcional (interfaz gráfica):** si ayer conectaste la extensión **PostgreSQL** de VS Code, abre `db_alumnoNN` › `items` y mira `SRV-003` antes y después del paso 4.2. Si dice «The access token has expired», genera uno nuevo y pégalo como contraseña:
+
+```bash
+# Token nuevo de Entra para PostgreSQL (caduca en unos 60 minutos)
+az account get-access-token --resource-type oss-rdbms --query accessToken -o tsv
 ```
 
 **Pregunta para el grupo:** las preguntas 4 y 5 de la slide (quién borra la clave, hay otra caché delante) no se responden con un comando. ¿A quién se las harías en tu equipo?
@@ -502,7 +574,7 @@ ContainerAppConsoleLogs_CL
 | Ves Reader en `rg-curso-mapa` y, en el Key Vault, Key Vault Secrets User + Reader heredado | ☐ | ☐ |
 | La API de Container Apps responde, ves **Requests** y **Replicas** en el portal de Container Apps y reconoces imagen y variables en **Containers** | ☐ | ☐ |
 | Tu archivo está en tu container y el de otra persona da el banner rojo de permisos | ☐ | ☐ |
-| Has visto PostgreSQL y Redis con valores distintos y lo has arreglado con `DEL` | ☐ | ☐ |
+| `comparar-cache.sh` ha dado **NO COINCIDEN** y, tras el `DEL`, **sin copia en caché** | ☐ | ☐ |
 | Has leído el secreto y **+ New Version** te ha dado error | ☐ | ☐ |
 | Tu cola tiene 2 mensajes activos tras recibir 1 | ☐ | ☐ |
 | Tu consulta KQL devuelve tus líneas `GET /api/alumnoNN 404` | ☐ | ☐ |
